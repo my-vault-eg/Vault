@@ -247,12 +247,13 @@ async function openBox(key,box){const pt=await crypto.subtle.decrypt({name:'AES-
 
 /* ---------- storage (cloud db = synced, else this device) ---------- */
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),ms))]);
-const FB_CONFIG={apiKey:"AIzaSyC5nemUrMMVRTZqn1085BSdYFwPsar9l_0",authDomain:"my-balance-a1f73.firebaseapp.com",projectId:"my-balance-a1f73",storageBucket:"my-balance-a1f73.firebasestorage.app",messagingSenderId:"172966601335",appId:"1:172966601335:web:98daf9a83592571a2edc72"};
+const FB_CONFIG={apiKey:"AIzaSyC5nemUrMMVRTZqn1085BSdYFwPsar9l_0",authDomain:"my-balance-a1f73.firebaseapp.com",projectId:"my-balance-a1f73",storageBucket:"my-balance-a1f73.firebasestorage.app",messagingSenderId:"172966601335",appId:"1:172966601335:web:98daf9a83592571a2edc72",measurementId:"G-QSR704PKYK"};
 const FBV='https://www.gstatic.com/firebasejs/13.4.0/';let FB=null,FUSER=null;
 async function fbInit(){const[a,au,fs]=await Promise.all([import(FBV+'firebase-app.js'),import(FBV+'firebase-auth.js'),import(FBV+'firebase-firestore.js')]);
  const app=a.initializeApp(FB_CONFIG);const auth=au.getAuth(app);try{await au.setPersistence(auth,au.browserLocalPersistence)}catch(e){}
  let db;try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
- FB={au,fs,auth,db};return FB}
+ FB={au,fs,auth,db};import(FBV+'firebase-analytics.js').then(an=>an.isSupported().then(ok=>{if(ok){FB.an=an;FB.analytics=an.getAnalytics(app)}})).catch(()=>{});return FB}
+function track(ev,p){try{if(FB&&FB.analytics)FB.an.logEvent(FB.analytics,ev,p||{})}catch(e){}}
 function fbCol(uid){const ref=FB.fs.collection(FB.db,'users',uid,'vault');return{
  get:async()=>{const sn=await FB.fs.getDocs(ref);return{docs:sn.docs.map(d=>({id:d.id,exists:true,data:()=>d.data()}))}},
  doc:id=>({set:data=>FB.fs.setDoc(FB.fs.doc(ref,id),JSON.parse(JSON.stringify(data))),delete:()=>FB.fs.deleteDoc(FB.fs.doc(ref,id))}),
@@ -269,7 +270,7 @@ function renderAccount(msg,ok){$('#app').hidden=true;$('#lock').hidden=false;con
  ${!up?`<button data-act="forgot" style="background:none;border:0;color:var(--gold2);cursor:pointer;margin-top:12px;min-height:40px">${tr('نسيت الباسورد؟','Forgot password?')}</button>`:''}
  <div class="lnote">${tr('بياناتك متشفّرة ومتزامنة بين أجهزتك','Your data is encrypted and synced across devices')} · <button data-act="lang" style="background:none;border:0;color:var(--gold2);cursor:pointer">${LANG==='ar'?'English':'العربية'}</button></div></div>`;
  const f=$('#af');f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f),em=String(d.get('em')).trim(),pw=String(d.get('pw'));lsSet('mv_em',em);$('#amsg').style.color='';$('#amsg').textContent=tr('لحظة…','One moment…');
-  try{if(up){if(pw!==d.get('pw2'))return renderAccount(tr('الباسوردين مش متطابقين','Passwords do not match'));await FB.au.createUserWithEmailAndPassword(FB.auth,em,pw)}else await FB.au.signInWithEmailAndPassword(FB.auth,em,pw)}catch(err){renderAccount(fbErr(err))}};
+  try{if(up){if(pw!==d.get('pw2'))return renderAccount(tr('الباسوردين مش متطابقين','Passwords do not match'));await FB.au.createUserWithEmailAndPassword(FB.auth,em,pw);track('sign_up',{method:'email'})}else{await FB.au.signInWithEmailAndPassword(FB.auth,em,pw);track('login',{method:'email'})}}catch(err){renderAccount(fbErr(err))}};
  LOCKMODE='account'}
 async function doLogout(){if(KEY){try{if(dirty.size)await flush()}catch(e){}}if(UNSUB){UNSUB();UNSUB=null}KEY=null;S=null;M=null;C=null;closeSheet();RAW=null;AUTH=null;try{await FB.au.signOut(FB.auth)}catch(e){}}
 const Store={mode:'local',col:null,
