@@ -372,8 +372,20 @@ async function doLogin(pw){$('#lmsg')&&($('#lmsg').textContent=tr('جاري فت
   if(!S.meta){S.meta=defaults();markDirty('meta')}M=S.meta;migrate();RAW=null;startApp()}catch(e){KEY=null;renderLock('err')}}
 function migrateSilver(){let ch=false;if(M.s925&&!M.s999){M.s999=r2(M.s925*999/925);delete M.s925;ch=true}if(ch)markDirty('meta');
  for(const k in S.tx){let d=false;for(const t of S.tx[k]){if((t.type==='gbuy'||t.type==='gsell')&&t.metal==='silver'&&t.ref!==999){t.w21=r2(t.w*t.fin/999);t.p21=r2((+t.p21||0)*999/925);t.gv=r2(t.w21*t.p21);t.ref=999;d=true}}if(d)markDirty('m-'+k)}}
+const RATE_URLS=['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json','https://latest.currency-api.pages.dev/v1/currencies/usd.json'];
+let RATE_BUSY=false;
+async function autoRates(force){if(!M||(M.autoOff&&!force)||RATE_BUSY)return;const last=M.autoAt?Date.parse(M.autoAt):0;if(!force&&Date.now()-last<3*3600e3)return;RATE_BUSY=true;
+ try{let d=null;for(const u of RATE_URLS){try{const r=await fetch(u,{cache:'no-store'});if(r.ok){d=await r.json();if(d&&d.usd&&d.usd.egp)break;d=null}}catch(e){}}
+  if(!d){if(force)toast(tr('تعذّر جلب الأسعار — جرب تاني بعد شوية','Could not fetch prices — try later'));return}
+  if(!M)return;const u=d.usd,egp=+u.egp,ga=1+(+M.goldAdj||0)/100,sa=1+(+M.silvAdj||0)/100,OZ=31.1034768;
+  M.rates.USD=r2(egp);if(+u.eur>0)M.rates.EUR=r2(egp/u.eur);
+  if(+u.xau>0)M.g21=Math.round(egp/u.xau/OZ*0.875*ga);if(+u.xag>0)M.s999=r2(egp/u.xag/OZ*0.999*sa);
+  M.autoAt=new Date().toISOString();M.autoSrc=d.date||'';markDirty('meta');render(true);if(force)toast(tr('تم تحديث الأسعار ✓','Prices updated ✓'))}
+ finally{RATE_BUSY=false}}
+setInterval(()=>{if(KEY)autoRates()},30*60000);
+const autoLine=()=>M.autoAt?tr('آخر تحديث تلقائي: ','Last auto update: ')+new Date(M.autoAt).toLocaleString(loc(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):tr('لم يتم التحديث التلقائي بعد','Not auto-updated yet');
 function startApp(){migrateSilver();if(M.lang&&M.lang!==LANG){LANG=M.lang;lsSet('mv_lang',LANG)}applyLang();$('#lock').hidden=true;$('#app').hidden=false;subscribe();
- const h=location.hash.slice(1);V.view=[...VIEWS,'prefs'].includes(h)?h:'home';setSync('ok');render();lastAct=Date.now()}
+ const h=location.hash.slice(1);V.view=[...VIEWS,'prefs'].includes(h)?h:'home';setSync('ok');render();lastAct=Date.now();setTimeout(()=>autoRates(),1500)}
 function doLock(msg){if(!KEY)return;const go=async()=>{try{if(dirty.size)await flush()}catch(e){}if(UNSUB){UNSUB();UNSUB=null}KEY=null;S=null;M=null;C=null;closeSheet();RAW=null;await loadAuth();if(msg)renderLock('login',msg)};go()}
 function subscribe(){if(Store.mode!=='cloud'||UNSUB)return;
  UNSUB=Store.col.onSnapshot(async snap=>{if(!KEY)return;let changed=false;
@@ -652,7 +664,13 @@ function vPrefs(){const cats=M.cats.filter(c=>c.kind===V.ck);const others=M.acco
  <div class="g2"><div class="card"><h3 style="margin-top:0">${tr('اللغة والعملات','Language & currencies')}</h3>
   <div class="seg" style="margin-bottom:12px"><button class="${LANG==='ar'?'on':''}" data-act="setLang" data-v="ar">العربية</button><button class="${LANG==='en'?'on':''}" data-act="setLang" data-v="en">English</button></div>
   <div class="f2"><label class="f"><span>${tr('سعر الدولار بالجنيه','USD in EGP')}</span><input id="rUSD" inputmode="decimal" value="${M.rates.USD}"></label><label class="f"><span>${tr('سعر اليورو بالجنيه','EUR in EGP')}</span><input id="rEUR" inputmode="decimal" value="${M.rates.EUR}"></label></div>
-  <p class="muted" style="font-size:13px;margin:8px 0 0">${tr('كل الإجماليات والتقارير بتتحسب بالجنيه المصري بالأسعار دي.','All totals and reports are converted to EGP at these rates.')}</p></div>
+  <p class="muted" style="font-size:13px;margin:8px 0 0">${tr('كل الإجماليات والتقارير بتتحسب بالجنيه المصري بالأسعار دي.','All totals and reports are converted to EGP at these rates.')}</p>
+  <h3>${tr('تحديث الأسعار تلقائياً','Automatic prices')}</h3>
+  <label class="ck"><input type="checkbox" id="autoOn" ${M.autoOff?'':'checked'}> ${tr('حدّث الدولار واليورو والذهب والفضة تلقائياً','Auto-update USD, EUR, gold and silver')}</label>
+  <p class="muted" style="font-size:13px;margin:6px 0">${autoLine()}</p>
+  <div class="f2"><label class="f"><span>${tr('فرق سعر الذهب المحلي %','Local gold premium %')}</span><input id="goldAdj" inputmode="decimal" value="${esc(M.goldAdj||0)}"></label><label class="f"><span>${tr('فرق سعر الفضة المحلي %','Local silver premium %')}</span><input id="silvAdj" inputmode="decimal" value="${esc(M.silvAdj||0)}"></label></div>
+  <p class="muted" style="font-size:12px;margin:6px 0">${tr('السعر التلقائي هو السعر العالمي محوّل بسعر الدولار. لو سعر محلات الصاغة أعلى أو أقل، اكتب الفرق بالنسبة (مثلاً 2 أو -1.5).','Auto price is the world price converted at the USD rate. Enter a % if local shops differ.')}</p>
+  <button class="btn sm gh" data-act="rateNow">${tr('تحديث الآن','Update now')}</button></div>
  <div class="card"><h3 style="margin-top:0">${tr('الأمان','Security')}</h3>
   <label class="f"><span>${tr('القفل التلقائي بعد','Auto-lock after')}</span><select id="lockSel">${[[5,'5'],[10,'10'],[30,'30'],[0,tr('بدون','Never')]].map(([v,l])=>`<option value="${v}" ${+M.lock===v?'selected':''}>${l}${v?' '+tr('دقائق','min'):''}</option>`).join('')}</select></label>
   <p class="muted" style="font-size:14px;margin:12px 0 0">${tr('الحساب: ','Account: ')}<b>${esc(FUSER?.email||'')}</b></p><div class="acts" style="margin-top:12px"><button class="btn sm gh" data-act="chpw">${tr('تغيير باسورد الخزنة','Change vault password')}</button><button class="btn sm dn" data-act="logout">${tr('تسجيل خروج','Sign out')}</button><button class="btn sm gh" data-act="lock">${tr('قفل الآن','Lock now')}</button></div></div></div>
@@ -838,7 +856,7 @@ function saveGold(){const f=F(),type=GF.type,t=GF.t,m=GF.m,isB=type==='gbuy',c=g
   if(c.w21>avail+0.01)return toast(tr('الوزن أكبر من المتبقي','Weight exceeds what is left'));if(tx.date<L.t.date)return toast(tr('تاريخ البيع قبل تاريخ الشراء','Sale date is before purchase date'));
   tx.lot=L.t.id;tx.cb=c.cb;tx.cbT=c.cbT;tx.amt=c.total}
  if(t)removeTx(t.id);addTx(tx);if(f.up&&c.p21>0){if(m==='silver')M.s999=c.p21;else M.g21=c.p21;markDirty('meta')}closeSheet();render();toast(tr('تم الحفظ ✓','Saved ✓'))}
-function openPrices(){openSheet(tr('تحديث الأسعار','Update prices'),`<label class="f"><span>${tr('سعر جرام الذهب عيار 21 الآن (ج.م)','Gold 21k price per gram now (EGP)')}</span><input name="g21" inputmode="decimal" value="${esc(M.g21||'')}"></label><label class="f"><span>${tr('سعر جرام الفضة عيار 999 الآن (ج.م)','Silver 999 price per gram now (EGP)')}</span><input name="s999" inputmode="decimal" value="${esc(M.s999||'')}"></label>`+M.assets.map(a=>`<label class="f"><span>${esc(a.name)} — ${tr('سعر ال','price per ')}${esc(a.unit||tr('وحدة','unit'))} (${curL(a.cur)})</span><input name="p_${esc(a.id)}" inputmode="decimal" value="${esc(a.price||'')}"></label>`).join(''),foot(),
+function openPrices(){openSheet(tr('تحديث الأسعار','Update prices'),`<div class="hint">${autoLine()}${M.autoOff?' — '+tr('التحديث التلقائي مقفول','auto-update is off'):''} · <button data-act="rateNow" style="background:none;border:0;color:var(--gold2);cursor:pointer;font-weight:700">${tr('تحديث تلقائي الآن','Auto-update now')}</button></div><label class="f"><span>${tr('سعر جرام الذهب عيار 21 الآن (ج.م)','Gold 21k price per gram now (EGP)')}</span><input name="g21" inputmode="decimal" value="${esc(M.g21||'')}"></label><label class="f"><span>${tr('سعر جرام الفضة عيار 999 الآن (ج.م)','Silver 999 price per gram now (EGP)')}</span><input name="s999" inputmode="decimal" value="${esc(M.s999||'')}"></label>`+M.assets.map(a=>`<label class="f"><span>${esc(a.name)} — ${tr('سعر ال','price per ')}${esc(a.unit||tr('وحدة','unit'))} (${curL(a.cur)})</span><input name="p_${esc(a.id)}" inputmode="decimal" value="${esc(a.price||'')}"></label>`).join(''),foot(),
  {save:()=>{const f=F();if(num(f.g21)>0)M.g21=num(f.g21);if(num(f.s999)>0)M.s999=num(f.s999);M.assets.forEach(a=>{const v=num(f['p_'+a.id]);if(v>0)a.price=v});markDirty('meta');closeSheet();render();toast(tr('تم تحديث الأسعار ✓','Prices updated ✓'))}})}
 
 /* categories */
@@ -910,7 +928,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   case'ck':V.ck=v;render();break;case'addCat':openCat();break;case'editCat':openCat(v);break;
   case'addSub':openSub(v);break;case'editSub':openSub(v,el.dataset.s);break;
   case'addAT':openAT();break;case'editAT':openAT(v);break;
-  case'chpw':openChpw();break;
+  case'chpw':openChpw();break;case'rateNow':closeSheet();autoRates(true);break;
   case'backup':dl('vault-backup-'+today()+'.json',JSON.stringify({app:'vault',v:1,at:new Date().toISOString(),meta:S.meta,tx:S.tx}));break;
   case'restore':$('#imp').value='';$('#imp').click();break;
   case'copyT':{const t=$('#cpt');navigator.clipboard?.writeText(t.value).then(()=>toast(tr('تم النسخ ✓','Copied ✓')),()=>{t.select()});break}
@@ -924,6 +942,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='rf'||t.id==='rto'){V[t.id]=t.value;render()}
  if(t.id==='rUSD'||t.id==='rEUR'){const v=num(t.value);if(v>0){M.rates[t.id.slice(1)]=v;markDirty('meta');render();toast(tr('تم تحديث السعر ✓','Rate updated ✓'))}}
  if(t.id==='lockSel'){M.lock=+t.value;markDirty('meta')}
+ if(t.id==='autoOn'){M.autoOff=!t.checked;markDirty('meta');if(t.checked)autoRates(true)}
+ if(t.id==='goldAdj'||t.id==='silvAdj'){M[t.id]=num(t.value);markDirty('meta');autoRates(true)}
  if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.meta||!d.tx||!Array.isArray(d.meta.accounts))throw 0;
    confirmBox(tr('استرجاع النسخة هيستبدل كل بياناتك الحالية. متأكد؟','Restoring replaces all current data. Continue?'),tr('استرجاع','Restore'),()=>{const old=Object.keys(S.tx);S.meta=d.meta;M=S.meta;migrate();S.tx=d.tx;old.forEach(k=>{if(!S.tx[k])S.tx[k]=[];markDirty('m-'+k)});Object.keys(S.tx).forEach(k=>markDirty('m-'+k));markDirty('meta');LANG=M.lang||LANG;applyLang();render();toast(tr('تم الاسترجاع ✓','Restored ✓'))})}catch(err){toast(tr('ملف غير صالح','Invalid file'))}};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(SH&&SH.input&&e.target.closest('#ov'))SH.input(e.target);if(e.target.id==='q'){V.q=e.target.value;fillTxList()}});
