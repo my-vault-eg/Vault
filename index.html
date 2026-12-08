@@ -21,7 +21,7 @@ body{background:radial-gradient(1200px 700px at 85% -10%,#173276 0%,transparent 
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Cg fill='none' stroke='%23d9b45a' stroke-width='.7' opacity='.32'%3E%3Cpath d='M-20 140 C120 60 260 220 540 90'/%3E%3Cpath d='M-20 156 C120 76 260 236 540 106' opacity='.5'/%3E%3Cpath d='M-20 400 C160 330 300 470 540 360'/%3E%3Cpath d='M0 520 L520 0' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0/520px 520px}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.mic{width:100%;margin:0 0 10px;border-style:dashed}.mic.rec{background:var(--exp);color:#fff;border-color:var(--exp);animation:pul 1s infinite}@keyframes pul{50%{opacity:.6}}</style>
+.mic{width:100%;margin:0 0 10px;border-style:dashed}.mic.rec{background:var(--exp);color:#fff;border-color:var(--exp);animation:pul 1s infinite}@keyframes pul{50%{opacity:.6}}.cr-shop{text-align:center;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}.cr-shop.ft{border-bottom:0;border-top:1px solid var(--line);padding:10px 0 0;margin:12px 0 0}.cr-shop img{max-height:80px;max-width:70%;display:block;margin:0 auto 6px}.cr-shop b{display:block;color:var(--gold2);font-size:18px}.cr-shop small{color:var(--mut);display:block;line-height:1.7}</style>
 </head>
 <body>
 
@@ -1257,16 +1257,50 @@ function calcModel(){const S=CALC,buy=S.mode!=='sell',rk=+S.rk||21,ar=LANG==='ar
   P('tot',buy?tr('إجمالي الأحجار','Gems total'):tr('صافي الأحجار','Gems net'),fmt(gt),1);grand+=gt}
  if(nSec>1)P('grand',buy?tr('الإجمالي الكلي','Grand total'):tr('الصافي الكلي','Grand net'),fmt(grand));
  return{rows,buy,empty:!res.length}}
+/* ---------- shop logo & details on the calculator (owner account only for now) ---------- */
+const STORE_EMAILS=['hady.spare.001@gmail.com'];
+const storeOK=()=>STORE_EMAILS.includes((FUSER?.email||'').toLowerCase());
+let SHOPIMG=null,SHOPSRC='',ST=null;
+function storeHdr(){if(!storeOK())return null;const S=M.store;if(!S)return null;const logo=S.logoOn&&S.logo?S.logo:'';const info=S.infoOn?S:null;
+ const lines=info?[info.phone?'📞 '+info.phone:'',info.addr?'📍 '+info.addr:'',...(info.extra||[]).filter(e=>e.k||e.v).map(e=>e.k&&e.v?e.k+': '+e.v:(e.k||e.v))].filter(Boolean):[];const name=info?(info.name||'').trim():'';
+ if(!logo&&!name&&!lines.length)return null;return{logo,name,lines}}
+function storeImg(){const h=storeHdr();if(!h||!h.logo){SHOPIMG=null;SHOPSRC='';return Promise.resolve(null)}if(SHOPIMG&&SHOPSRC===h.logo&&SHOPIMG.complete)return Promise.resolve(SHOPIMG);
+ return new Promise(res=>{const im=new Image();im.onload=()=>{SHOPIMG=im;SHOPSRC=h.logo;res(im)};im.onerror=()=>res(null);im.src=h.logo})}
+function storeHTML(){const h=storeHdr();return h&&h.logo?`<div class="cr-shop"><img src="${esc(h.logo)}" alt=""></div>`:''}
+function storeFootHTML(){const h=storeHdr();if(!h||(!h.name&&!h.lines.length))return'';return`<div class="cr-shop ft">${h.name?`<b>${esc(h.name)}</b>`:''}${h.lines.length?`<small>${h.lines.map(esc).join('<br>')}</small>`:''}</div>`}
+function storeText(){const h=storeHdr();if(!h)return'';return[h.name?'🏪 '+h.name:'',...h.lines].filter(Boolean).join('\n')}
+function openStore(){if(!storeOK())return;ST=ST||JSON.parse(JSON.stringify(M.store||{logoOn:false,logo:'',infoOn:false,name:'',phone:'',addr:'',extra:[]}));const S=ST;S.extra=S.extra||[];
+ const body=`<label class="ck" style="margin-bottom:10px"><input type="checkbox" name="s_logoOn" ${S.logoOn?'checked':''}> ${tr('إضافة لوجو','Add a logo')}</label>
+ ${S.logoOn?`<div class="card" style="padding:12px;margin-bottom:14px">${S.logo?`<div style="text-align:center;margin-bottom:10px;background:#0b1630;border-radius:12px;padding:12px"><img src="${esc(S.logo)}" style="max-height:90px;max-width:100%"></div>`:''}
+  <label class="btn gh" style="display:block;text-align:center;cursor:pointer">${S.logo?tr('تغيير اللوجو','Change logo'):tr('اختر صورة اللوجو','Choose the logo image')}<input type="file" name="s_file" accept="image/*" hidden></label>
+  ${S.logo?`<button type="button" class="btn gh" data-act="stLogoDel" style="width:100%;margin-top:8px">${tr('حذف اللوجو','Remove logo')}</button>`:''}
+  <div class="hint" style="margin-top:8px">${tr('يتم تصغير الصورة تلقائياً. الأفضل صورة بخلفية شفافة (PNG).','The image is shrunk automatically. A transparent background (PNG) looks best.')}</div></div>`:''}
+ <label class="ck" style="margin-bottom:10px"><input type="checkbox" name="s_infoOn" ${S.infoOn?'checked':''}> ${tr('بيانات المحل','Shop details')}</label>
+ ${S.infoOn?`<div class="card" style="padding:12px">
+  <label class="f"><span>${tr('اسم المحل','Shop name')}</span><input name="s_name" value="${esc(S.name||'')}" autocomplete="off"></label>
+  <label class="f"><span>${tr('رقم التليفون','Phone')}</span><input name="s_phone" inputmode="tel" value="${esc(S.phone||'')}" autocomplete="off"></label>
+  <label class="f"><span>${tr('العنوان','Address')}</span><input name="s_addr" value="${esc(S.addr||'')}" autocomplete="off"></label>
+  ${S.extra.map((e,i)=>`<div class="f2" style="align-items:end"><label class="f"><span>${tr('البيان','Label')}</span><input name="s_k_${i}" value="${esc(e.k||'')}" placeholder="${tr('مثال: واتساب','e.g. WhatsApp')}"></label><label class="f"><span>${tr('القيمة','Value')}</span><div style="display:flex;gap:6px"><input name="s_v_${i}" value="${esc(e.v||'')}" style="flex:1"><button type="button" class="btn gh" data-act="stXDel" data-v="${i}" style="padding:0 12px">✕</button></div></label></div>`).join('')}
+  <button type="button" class="chip" data-act="stXAdd" style="border-style:dashed">+ ${tr('إضافة بيانات أخرى','Add more details')}</button></div>`:''}
+ <div class="hint" style="margin-top:12px">${tr('اللوجو يظهر أعلى صورة الحسبة وتقريرها، وبيانات المحل في أسفلهما وفي آخر نص المشاركة.','The logo shows at the top of the calculation image and report; shop details at the bottom and at the end of the shared text.')}</div>`;
+ openSheet(tr('لوجو وبيانات المحل','Shop logo & details'),body,`<button class="btn gh" data-act="stBack">${tr('رجوع','Back')}</button><button class="btn" data-act="save">${tr('حفظ','Save')}</button>`,
+ {input:()=>stRead(),change:(n,el)=>{stRead();if(n==='s_logoOn'||n==='s_infoOn')openStore();else if(n==='s_file'&&el.files&&el.files[0])stLoadFile(el.files[0])},
+  act:(a,v)=>{stRead();if(a==='stXAdd')ST.extra.push({k:'',v:''});else if(a==='stXDel')ST.extra.splice(+v,1);else if(a==='stLogoDel')ST.logo='';openStore()},
+  save:()=>{stRead();ST.extra=(ST.extra||[]).filter(e=>(e.k||'').trim()||(e.v||'').trim());M.store=ST;ST=null;markDirty('meta');storeImg();toast(tr('تم الحفظ','Saved'));openCalc()}})}
+function stRead(){if(!ST)return;const f=F();['logoOn','infoOn'].forEach(k=>{if(f['s_'+k]!==undefined)ST[k]=!!f['s_'+k]});['name','phone','addr'].forEach(k=>{if(f['s_'+k]!==undefined)ST[k]=f['s_'+k]});(ST.extra||[]).forEach((e,i)=>{if(f['s_k_'+i]!==undefined)e.k=f['s_k_'+i];if(f['s_v_'+i]!==undefined)e.v=f['s_v_'+i]})}
+function stLoadFile(file){if(!/^image\//.test(file.type))return toast(tr('اختر ملف صورة','Pick an image file'));const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const mx=320,k=Math.min(1,mx/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+  let d=c.toDataURL('image/webp',0.9);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/png');if(d.length>200000)return toast(tr('الصورة كبيرة جداً — جرّب صورة أبسط','Image too large — try a simpler one'));ST.logo=d;openStore()};im.onerror=()=>toast(tr('تعذّر قراءة الصورة','Couldn’t read the image'));im.src=rd.result};rd.readAsDataURL(file)}
 function calcHTML(md){if(md.empty)return`<div class="hint">${tr('أضف بنداً لعرض الحساب.','Add an item to see the result.')}</div>`;
- return`<div class="crep">${md.rows.map(r=>{switch(r.t){case'title':return`<div class="cr-h"><b>${esc(r.a)}</b><small>${tr('خزنتي','My Vault')} · ${esc(r.b)}</small></div>`;case'desc':return`<div class="cr-d"><small>${esc(r.a)}</small><div>${esc(r.b)}</div></div>`;
+ return`<div class="crep">${storeHTML()}${md.rows.map(r=>{switch(r.t){case'title':return`<div class="cr-h"><b>${esc(r.a)}</b><small>${tr('خزنتي','My Vault')} · ${esc(r.b)}</small></div>`;case'desc':return`<div class="cr-d"><small>${esc(r.a)}</small><div>${esc(r.b)}</div></div>`;
   case'sec':return`<div class="cr-s">${esc(r.a)}</div>`;case'sub':return`<div class="cr-sub">${esc(r.a)}</div>`;case'row':return`<div class="cr-r"><span>${esc(r.a).replace(/\n/g,'<br><small class="muted">')}${r.a.includes('\n')?'</small>':''}${r.x?` <a href="${esc(r.x)}" target="_blank" rel="noopener" style="color:var(--gold2)">${tr('الشهادة ↗','Report ↗')}</a>`:''}</span><b>${esc(r.b)}</b></div>`;
   case'tot':return`<div class="cr-r cr-t${r.x?' big':''}"><span>${esc(r.a)}</span><b>${esc(r.b)}</b></div>`;case'grand':return`<div class="cr-r cr-t big cr-g"><span>${esc(r.a)}</span><b>${esc(r.b)}</b></div>`;
-  case'big':return`<div class="cr-big"><small>${esc(r.a)}</small><div>${r.b.map(([k,v])=>`<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div></div>`;case'note':return`<div class="cr-n">${esc(r.a)}</div>`}return''}).join('')}</div>`}
+  case'big':return`<div class="cr-big"><small>${esc(r.a)}</small><div>${r.b.map(([k,v])=>`<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('')}</div></div>`;case'note':return`<div class="cr-n">${esc(r.a)}</div>`}return''}).join('')}${storeFootHTML()}</div>`}
 function calcText(md){const L=[];md.rows.forEach(r=>{switch(r.t){case'title':L.push('🧾 '+r.a+' — '+tr('خزنتي','My Vault'),'📅 '+r.b,'');break;case'desc':L.push('📝 '+r.a+': '+r.b,'');break;case'sec':L.push('','◆ '+r.a);break;case'sub':L.push('⚖️ '+r.a+':');break;
-  case'row':L.push('• '+r.a.replace(/\n/g,' — ')+': '+r.b+(r.x?' ('+r.x+')':''));break;case'tot':L.push('━━━━━━━━━━',(r.x?'💰 ':'')+r.a+': '+r.b);break;case'grand':L.push('','━━━━━━━━━━','✅ '+r.a+': '+r.b);break;case'big':L.push('📌 '+r.a+': '+r.b.map(([k,v])=>v+' '+k).join('  |  '));break;case'note':L.push('   '+r.a)}});return L.join('\n')}
+  case'row':L.push('• '+r.a.replace(/\n/g,' — ')+': '+r.b+(r.x?' ('+r.x+')':''));break;case'tot':L.push('━━━━━━━━━━',(r.x?'💰 ':'')+r.a+': '+r.b);break;case'grand':L.push('','━━━━━━━━━━','✅ '+r.a+': '+r.b);break;case'big':L.push('📌 '+r.a+': '+r.b.map(([k,v])=>v+' '+k).join('  |  '));break;case'note':L.push('   '+r.a)}});{const sh=storeText();if(sh)L.push('','━━━━━━━━━━',sh)}return L.join('\n')}
 function calcCanvas(md){const W=720,pad=36,c=document.createElement('canvas'),x=c.getContext('2d'),rtl=LANG==='ar',font=(s,b)=>`${b?'700':'400'} ${s}px Cairo, Tahoma, Arial, sans-serif`;
  const wrap=(t,s,b,mw)=>{x.font=font(s,b);const out=[];String(t).split('\n').forEach(par=>{let line='';par.split(' ').forEach(w=>{const tt=line?line+' '+w:w;if(x.measureText(tt).width>mw&&line){out.push(line);line=w}else line=tt});out.push(line)});return out};
  const items=[];let y=pad;const add=(h,draw)=>{items.push([y,draw]);y+=h};
+ const SHd=storeHdr(),SHim=SHd&&SHd.logo&&SHOPIMG&&SHOPSRC===SHd.logo?SHOPIMG:null;if(SHim){const lh=Math.min(96,SHim.height*(Math.min(260,SHim.width)/SHim.width)),lw=SHim.width*lh/SHim.height;add(lh+12,yy=>x.drawImage(SHim,(W-lw)/2,yy,lw,lh));add(14,yy=>line(yy+4,'#6b5a2e'))}
  md.rows.forEach(r=>{const mw=W-pad*2;switch(r.t){case'title':add(64,yy=>{txt(r.a,26,1,'#e6c766',yy+30,'s');txt(tr('خزنتي','My Vault')+' · '+r.b,17,0,'#9fb0d0',yy+30,'e');line(yy+52,'#3a3420')});break;
   case'desc':{const ls=wrap(r.b,19,0,mw-28);add(44+ls.length*30,yy=>{box(yy,40+ls.length*30,'#132245');txt(r.a,15,0,'#9fb0d0',yy+24,'s',14);ls.forEach((l,i)=>txt(l,19,0,'#e8ecf5',yy+54+i*30,'s',14))});break}
   case'sec':add(46,yy=>txt('◆ '+r.a,21,1,'#e6c766',yy+34,'s'));break;case'sub':add(30,yy=>txt(r.a,15,0,'#9fb0d0',yy+20,'s'));break;
@@ -1275,6 +1309,7 @@ function calcCanvas(md){const W=720,pad=36,c=document.createElement('canvas'),x=
   case'grand':add(60,yy=>{box(yy+6,48,'#1a2b55');txt(r.a,22,1,'#e8ecf5',yy+38,'s',14);txt(r.b,24,1,'#e6c766',yy+38,'e',14)});break;
   case'big':add(104,yy=>{const n=r.b.length,gw=(mw-(n-1)*14)/n;r.b.forEach(([k,v],i)=>{const bx=rtl?W-pad-(i+1)*gw-i*14:pad+i*(gw+14);x.fillStyle='#132245';x.strokeStyle='#6b5a2e';x.lineWidth=2;rr(bx,yy+10,gw,84,14);x.fill();x.stroke();x.textAlign='center';x.font=font(15,0);x.fillStyle='#9fb0d0';x.fillText(r.a+' '+k,bx+gw/2,yy+40);x.font=font(28,1);x.fillStyle='#e6c766';x.fillText(v,bx+gw/2,yy+78)})});break;
   case'note':add(28,yy=>txt(r.a,15,0,'#9fb0d0',yy+18,'s'))}});
+ if(SHd&&(SHd.name||SHd.lines.length)){add(22,yy=>line(yy+12,'#6b5a2e'));if(SHd.name)add(40,yy=>{x.textAlign='center';x.font=font(24,1);x.fillStyle='#e6c766';x.fillText(SHd.name,W/2,yy+28)});if(SHd.lines.length){const ls=[];SHd.lines.forEach(l=>ls.push(...wrap(l,17,0,W-pad*2)));add(ls.length*28+4,yy=>{x.textAlign='center';x.font=font(17,0);x.fillStyle='#c9d3e8';ls.forEach((l,i)=>x.fillText(l,W/2,yy+20+i*28))})}}
  y+=pad-10;c.width=W;c.height=y;x.direction=rtl?'rtl':'ltr';x.fillStyle='#0b1630';x.fillRect(0,0,W,y);x.strokeStyle='#6b5a2e';x.lineWidth=3;rr(6,6,W-12,y-12,26);x.stroke();
  function rr(a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
  function txt(t,s,b,col,yy,side,ins=0){x.font=font(s,b);x.fillStyle=col;const startX=rtl?W-pad-ins:pad+ins,endX=rtl?pad+ins:W-pad-ins;if(side==='s'){x.textAlign=rtl?'right':'left';x.fillText(t,startX,yy)}else{x.textAlign=rtl?'left':'right';x.fillText(t,endX,yy)}}
@@ -1284,7 +1319,7 @@ function calcCanvas(md){const W=720,pad=36,c=document.createElement('canvas'),x=
 async function calcShare(kind){const md=calcModel();if(md.empty)return toast(tr('أضف بنداً أولاً','Add an item first'));const title=tr('حساب الذهب — خزنتي','Gold calculation — My Vault');
  if(kind==='text'){const t=calcText(md);try{if(navigator.share){await navigator.share({title,text:t});return}}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast(tr('تم النسخ — الصقه في أي تطبيق','Copied — paste it anywhere'))}catch(e){toast(tr('تعذّر النسخ','Couldn’t copy'))}return}
  try{if(document.fonts&&document.fonts.load)await document.fonts.load('700 20px Cairo')}catch(e){}
- const cv=calcCanvas(md);cv.toBlob(async b=>{if(!b)return toast(tr('تعذّر إنشاء الصورة','Couldn’t make the image'));const f=new File([b],'vault-calc-'+today()+'.png',{type:'image/png'});
+ await storeImg();const cv=calcCanvas(md);cv.toBlob(async b=>{if(!b)return toast(tr('تعذّر إنشاء الصورة','Couldn’t make the image'));const f=new File([b],'vault-calc-'+today()+'.png',{type:'image/png'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e&&e.name==='AbortError')return}
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(tr('تم حفظ الصورة','Image saved'))},'image/png')}
 function calcItemHTML(it,i){const c=ctOf(it.k),m=c[1],buy=CALC.mode!=='sell',v=k=>esc(it[k]??''),F_=(lbl,k,ph='',extra='')=>`<label class="f"><span>${lbl}</span><input name="c_${k}_${i}" inputmode="decimal" value="${v(k)}" placeholder="${esc(ph)}" ${extra}></label>`,T_=(lbl,k,ph='',list='')=>`<label class="f"><span>${lbl}</span><input name="c_${k}_${i}" value="${v(k)}" placeholder="${esc(ph)}" ${list?`list="${list}"`:''} autocomplete="off"></label>`;
@@ -1305,7 +1340,7 @@ function calcItemHTML(it,i){const c=ctOf(it.k),m=c[1],buy=CALC.mode!=='sell',v=k
  h+=`<div class="f2">${F_(buy?tr('المدفوع فعلياً (اختياري)','Actually paid (optional)'):tr('المستلم فعلياً (اختياري)','Actually received (optional)'),'act')}${T_(tr('ملاحظات','Notes'),'note')}</div>`;
  const r=calcItemRes(it,CALC.mode);if(r.ok)h+=`<div class="hint" style="margin-bottom:4px">${buy?tr('إجمالي البند: ','Item total: '):tr('صافي البند: ','Item net: ')}<b class="gold">${fmt(r.total)}</b></div>`;
  return h+`</div>`}
-function calcBody(){const S=CALC,buy=S.mode!=='sell';return`<div class="seg" style="margin-bottom:12px"><button type="button" class="${buy?'on':''}" data-act="cMode" data-v="buy">${tr('شراء','Buy')}</button><button type="button" class="${!buy?'on':''}" data-act="cMode" data-v="sell">${tr('بيع','Sell')}</button></div>
+function calcBody(){const S=CALC,buy=S.mode!=='sell';return`${storeOK()?`<button type="button" class="btn gh" data-act="cStore" style="width:100%;margin-bottom:10px">🏪 ${tr('لوجو وبيانات المحل','Shop logo & details')}${storeHdr()?' ✓':''}</button>`:''}<div class="seg" style="margin-bottom:12px"><button type="button" class="${buy?'on':''}" data-act="cMode" data-v="buy">${tr('شراء','Buy')}</button><button type="button" class="${!buy?'on':''}" data-act="cMode" data-v="sell">${tr('بيع','Sell')}</button></div>
  <div class="f2"><label class="f"><span>${tr('عيار التقرير','Report karat')}</span><select name="c_rk">${[21,24,18].map(k=>`<option value="${k}" ${+S.rk===k?'selected':''}>${tr('عيار ','')}${k}</option>`).join('')}</select></label><label class="ck" style="align-self:end;margin-bottom:12px"><input type="checkbox" name="c_split" ${S.split?'checked':''}> ${tr('افصل الذهب عن الفضة','Separate gold and silver')}</label></div>
  <div id="citems">${S.items.map(calcItemHTML).join('')}</div>
  <div class="chips" style="margin-bottom:12px"><button type="button" class="chip" data-act="cAdd" style="border-style:dashed">+ ${tr('بند','Item')}</button><button type="button" class="chip" data-act="cClear">${tr('حساب جديد','New calculation')}</button></div>
@@ -1880,6 +1915,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   case'lock':doLock();break;case'nav':if(!$('#ov').hidden)closeSheet();go(v);break;
   case'qe':openQE(v?{cat:v,type:'expense',veh:V.veh||''}:undefined);break;
   case'about':openAbout();break;case'calcOpen':openCalc();break;case'cBack':openCalc();break;case'cShareT':calcShare('text');break;case'cShareI':calcShare('image');break;case'cRecSell':calcRecSell(+v);break;case'gemNew':openGem(null,'dia');break;case'gemEdit':openGem(v);break;
+  case'cStore':ST=null;openStore();break;case'stBack':ST=null;openCalc();break;case'stXAdd':case'stXDel':case'stLogoDel':SH&&SH.act&&SH.act(a,v);break;
   case'cMode':case'cAdd':case'cDel':case'cClear':case'cSign':case'cRep':case'cRec':calcAct(a,el);break;case'dlic':openDLic();break;case'qeInst':{const vv=vehicle(V.veh);openQE({type:'expense',cat:'car',sub:'car-10',veh:V.veh,amt:String(vv?.inst?.amt||''),note:tr('قسط','Instalment')+' '+(vehStats(vv).inst?.paid+1||'')});break}
   case'vdocAdd':case'vdocDel':SH&&SH.act&&SH.act(a,v);break;
   case'qiAdd':captureQE();Q.items.push({n:'',u:'pc',q:'1',up:'',tot:'',disc:'',last:'up'});renderQE();setTimeout(()=>{const ae=document.activeElement;if(!ae||ae.tagName!=='INPUT')$(`#ov [name=in_${Q.items.length-1}]`)?.focus()},40);break;
