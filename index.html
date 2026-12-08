@@ -21,7 +21,7 @@ body{background:radial-gradient(1200px 700px at 85% -10%,#173276 0%,transparent 
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'%3E%3Cg fill='none' stroke='%23d9b45a' stroke-width='.7' opacity='.32'%3E%3Cpath d='M-20 140 C120 60 260 220 540 90'/%3E%3Cpath d='M-20 156 C120 76 260 236 540 106' opacity='.5'/%3E%3Cpath d='M-20 400 C160 330 300 470 540 360'/%3E%3Cpath d='M0 520 L520 0' opacity='.35'/%3E%3C/g%3E%3C/svg%3E") 0 0/520px 520px}
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+.mic{width:100%;margin:0 0 10px;border-style:dashed}.mic.rec{background:var(--exp);color:#fff;border-color:var(--exp);animation:pul 1s infinite}@keyframes pul{50%{opacity:.6}}</style>
 </head>
 <body>
 
@@ -399,7 +399,220 @@ async function autoRates(force){if(!M||(M.autoOff&&!force)||RATE_BUSY)return;con
  finally{RATE_BUSY=false}}
 setInterval(()=>{if(KEY)autoRates()},30*60000);
 const autoLine=()=>M.autoAt?tr('آخر تحديث تلقائي: ','Last auto update: ')+new Date(M.autoAt).toLocaleString(loc(),{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):tr('لم يتم التحديث التلقائي بعد','Not auto-updated yet');
-function startApp(){migrateSilver();setTimeout(()=>gdAuto(),2500);setTimeout(()=>{spStart();spJoin()},800);if(M.lang&&M.lang!==LANG){LANG=M.lang;lsSet('mv_lang',LANG)}applyLang();$('#lock').hidden=true;$('#app').hidden=false;subscribe();
+/* ---------- professional Excel (.xlsx) reports ---------- */
+const XL=(()=>{const enc=new TextEncoder(),xe=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+ const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+ function zip(files){const parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const f of files){const nm=enc.encode(f.name),data=typeof f.data==='string'?enc.encode(f.data):f.data,c=crc(data),h=new DataView(new ArrayBuffer(30));
+   h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+   parts.push(new Uint8Array(h.buffer),nm,data);const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint16(10,0,true);ch.setUint16(12,dt,true);ch.setUint16(14,dd,true);ch.setUint32(16,c,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+   cen.push(new Uint8Array(ch.buffer),nm);off+=30+nm.length+data.length}
+  const cs=cen.reduce((s,p)=>s+p.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+ const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+ /* style ids */
+ const ST={title:1,sub:2,head:3,txt:4,txtZ:5,num:6,numZ:7,totL:8,totN:9,pct:10,pctZ:11,kL:12,kV:13,sec:14,int:15,intZ:16,dt:17,dtZ:18,totP:19,kP:20,note:21,good:22,bad:23};
+ const FONT='Calibri';
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00;[Red]-#,##0.00;&quot;—&quot;"/><numFmt numFmtId="165" formatCode="#,##0;[Red]-#,##0;&quot;—&quot;"/><numFmt numFmtId="166" formatCode="0.0%;[Red]-0.0%;&quot;—&quot;"/></numFmts>
+<fonts count="9"><font><sz val="11"/><color rgb="FF1F2937"/><name val="${FONT}"/></font><font><b/><sz val="20"/><color rgb="FF0B1F4B"/><name val="${FONT}"/></font><font><sz val="10"/><color rgb="FF6B7280"/><name val="${FONT}"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="${FONT}"/></font><font><b/><sz val="11"/><color rgb="FF0B1F4B"/><name val="${FONT}"/></font><font><b/><sz val="9"/><color rgb="FF8A6D1C"/><name val="${FONT}"/></font><font><b/><sz val="16"/><color rgb="FF0B1F4B"/><name val="${FONT}"/></font><font><b/><sz val="13"/><color rgb="FF0B1F4B"/><name val="${FONT}"/></font><font><i/><sz val="9"/><color rgb="FF9CA3AF"/><name val="${FONT}"/></font></fonts>
+<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B1F4B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF6F8FC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAEFF8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBF6E6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="5"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE3E7EF"/></left><right style="thin"><color rgb="FFE3E7EF"/></right><top style="thin"><color rgb="FFE3E7EF"/></top><bottom style="thin"><color rgb="FFE3E7EF"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFE3E7EF"/></left><right style="thin"><color rgb="FFE3E7EF"/></right><top style="medium"><color rgb="FFC9A227"/></top><bottom style="thin"><color rgb="FFE3E7EF"/></bottom><diagonal/></border><border><left/><right/><top/><bottom style="medium"><color rgb="FFC9A227"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFEADFBF"/></left><right style="thin"><color rgb="FFEADFBF"/></right><top style="thin"><color rgb="FFEADFBF"/></top><bottom style="thin"><color rgb="FFEADFBF"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="24">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="4" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="5" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="6" fillId="5" borderId="4" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="7" fillId="0" borderId="3" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="165" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="166" fontId="4" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="166" fontId="6" fillId="5" borderId="4" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="8" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="164" fontId="4" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="4" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ /* sheet builder */
+ function Sheet(name,tab){return{name:String(name).replace(/[\[\]:*?\/\\]/g,'-').slice(0,31),tab,rows:[],merges:[],widths:{},heights:{},r:0,filter:null,freeze:null,ncols:1}}
+ const put=(S,r,c,v,s)=>{(S.rows[r]||(S.rows[r]=[]))[c]={v,s};S.ncols=Math.max(S.ncols,c+1)};
+ function title(S,t,sub,span){put(S,0,0,t,ST.title);S.heights[0]=34;S.merges.push(`A1:${col(span-1)}1`);put(S,1,0,sub,ST.sub);S.merges.push(`A2:${col(span-1)}2`);S.r=3}
+ function section(S,t,span){put(S,S.r,0,t,ST.sec);for(let c=1;c<span;c++)put(S,S.r,c,'',ST.sec);S.heights[S.r]=24;S.r+=2}
+ function kpis(S,items){/* items: [label,value,'num'|'pct'] — 2 columns each */let c=0;items.forEach(([l,v,k])=>{put(S,S.r,c,l,ST.kL);put(S,S.r,c+1,'',ST.kL);S.merges.push(`${col(c)}${S.r+1}:${col(c+1)}${S.r+1}`);put(S,S.r+1,c,v,k==='pct'?ST.kP:ST.kV);put(S,S.r+1,c+1,'',k==='pct'?ST.kP:ST.kV);S.merges.push(`${col(c)}${S.r+2}:${col(c+1)}${S.r+2}`);c+=2});S.heights[S.r]=22;S.heights[S.r+1]=34;S.r+=3}
+ function table(S,heads,rows,types,o={}){const r0=S.r;heads.forEach((h,c)=>put(S,r0,c,h,ST.head));S.heights[r0]=30;
+  rows.forEach((row,i)=>{const z=i%2===1;row.forEach((v,c)=>{const t=types[c]||'txt';const s=t==='num'?(z?ST.numZ:ST.num):t==='int'?(z?ST.intZ:ST.int):t==='pct'?(z?ST.pctZ:ST.pct):t==='dt'?(z?ST.dtZ:ST.dt):(z?ST.txtZ:ST.txt);put(S,r0+1+i,c,v===''||v==null?(t==='txt'||t==='dt'?'':0):v,s)})});
+  let end=r0+rows.length;if(o.total&&rows.length){const tr_=end+1;heads.forEach((h,c)=>{const t=types[c];if(c===0)put(S,tr_,0,o.total,ST.totL);else if(o.sum&&o.sum.includes(c))put(S,tr_,c,{f:`SUBTOTAL(9,${col(c)}${r0+2}:${col(c)}${end+1})`,v:rows.reduce((s,rw)=>s+(+rw[c]||0),0)},t==='pct'?ST.totP:ST.totN);else if(o.pctOf&&o.pctOf[c]!=null){const [a,b]=o.pctOf[c];put(S,tr_,c,{f:`IFERROR(${col(a)}${tr_+1}/${col(b)}${tr_+1},0)`,v:0},ST.totP)}else put(S,tr_,c,'',ST.totL)});S.heights[tr_]=24;end=tr_}
+  if(o.filter&&!S.filter&&rows.length){S.filter=`A${r0+1}:${col(heads.length-1)}${r0+1+rows.length}`}
+  if(o.freeze&&!S.freeze)S.freeze=r0+1;
+  if(!rows.length){put(S,r0+1,0,tr('لا توجد بيانات في هذه الفترة','No data for this period'),ST.note);end=r0+1}
+  S.r=end+3;return r0}
+ function widths(S,arr){arr.forEach((w,i)=>S.widths[i]=w)}
+ function sheetXml(S,rtl){const rowsX=S.rows.map((row,r)=>{if(!row)return'';const cells=row.map((cell,c)=>{if(!cell)return'';const ref=col(c)+(r+1),s=cell.s?` s="${cell.s}"`:'';let v=cell.v;
+   if(v&&typeof v==='object'&&v.f!=null)return`<c r="${ref}"${s}><f>${xe(v.f)}</f><v>${Number(v.v)||0}</v></c>`;
+   if(typeof v==='number'&&isFinite(v))return`<c r="${ref}"${s}><v>${Math.round(v*1e6)/1e6}</v></c>`;
+   if(v===''||v==null)return`<c r="${ref}"${s}/>`;return`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('');
+   return`<row r="${r+1}"${S.heights[r]?` ht="${S.heights[r]}" customHeight="1"`:''}>${cells}</row>`}).join('');
+  const cols=Array.from({length:S.ncols},(_,i)=>`<col min="${i+1}" max="${i+1}" width="${S.widths[i]||14}" customWidth="1"/>`).join('');
+  const pane=S.freeze?`<pane ySplit="${S.freeze}" topLeftCell="A${S.freeze+1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft"/>`:'';
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr>${S.tab?`<tabColor rgb="FF${S.tab}"/>`:''}<pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"${rtl?' rightToLeft="1"':''} zoomScale="110">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="20"/><cols>${cols}</cols><sheetData>${rowsX}</sheetData>${S.filter?`<autoFilter ref="${S.filter}"/>`:''}${S.merges.length?`<mergeCells count="${S.merges.length}">${S.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;C&amp;8&amp;P / &amp;N</oddFooter></headerFooter></worksheet>`}
+ function book(sheets,rtl){const files=[];
+  files.push({name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`});
+  files.push({name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`});
+  files.push({name:'docProps/core.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xe(tr('خزنتي — تقرير','My Vault — report'))}</dc:title><dc:creator>${xe(tr('خزنتي','My Vault'))}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0,19)}Z</dcterms:created></cp:coreProperties>`});
+  files.push({name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames>${sheets.map((s,i)=>s.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(s.name.replace(/'/g,"''"))}'!$${s.filter.replace(/([A-Z]+)(\d+):([A-Z]+)(\d+)/,'$1$$$2:$$$3$$$4')}</definedName>`:'').join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`});
+  files.push({name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`});
+  files.push({name:'xl/styles.xml',data:styles});sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s,rtl)}));return zip(files)}
+ return{Sheet,put,title,section,kpis,table,widths,book,ST,col}})();
+
+const TYN=()=>({expense:tr('مصروف','Expense'),income:tr('دخل','Income'),transfer:tr('تحويل','Transfer'),lend:tr('سلفة لك','Advance given'),repay:tr('استرداد','Repayment'),borrow:tr('سلفة عليك','Borrowed'),payback:tr('سداد سلفة','Paid back'),buy:tr('شراء أصل','Asset buy'),sell:tr('بيع أصل','Asset sell'),pjout:tr('مساهمة شراكة','Partnership in'),pjin:tr('سحب شراكة','Partnership out'),gbuy:tr('شراء ذهب/فضة','Metal buy'),gsell:tr('بيع ذهب/فضة','Metal sell'),adj:tr('تسوية رصيد','Adjustment')});
+function buildXlsx(o){const[f,t]=[o.from,o.to],inR=x=>x.date>=f&&x.date<=t,TX=C.tx.filter(inR),E=x=>Math.round(toE(+x.amt||0,txCur(x))*100)/100,S=[],X=XL,TN=TYN();
+ const per=(f<'0001'?tr('من البداية','From the start'):fd(f))+' ← '+(t>'9000'?fd(today()):fd(t)),sub=`${tr('الفترة: ','Period: ')}${per}   ·   ${tr('تاريخ الإصدار: ','Generated: ')}${fd(today())}   ·   ${tr('المبالغ بالجنيه المصري ما لم يُذكر غير ذلك','Amounts in EGP unless stated')}`;
+ const months=[...new Set(TX.filter(x=>x.type==='expense'||x.type==='income').map(x=>x.date.slice(0,7)))].sort();
+ const isIE=x=>(x.type==='expense'||x.type==='income')&&!x.fee===false?true:(x.type==='expense'||x.type==='income');
+ /* summary */
+ if(o.sec.sum){const s=X.Sheet(tr('الملخص','Summary'),'0B1F4B');X.title(s,tr('خزنتي — التقرير المالي','My Vault — Financial report'),sub,8);
+  const inc=TX.filter(x=>x.type==='income').reduce((a,x)=>a+E(x),0),exp=TX.filter(x=>x.type==='expense').reduce((a,x)=>a+E(x),0),nw=netWorth();
+  X.section(s,tr('نظرة عامة على الفترة','Period at a glance'),8);X.kpis(s,[[tr('إجمالي الدخل','Total income'),inc],[tr('إجمالي المصروف','Total expenses'),exp],[tr('الصافي','Net'),inc-exp],[tr('نسبة الادخار','Savings rate'),inc?(inc-exp)/inc:0,'pct']]);
+  X.section(s,tr('المركز المالي الآن','Financial position now'),8);X.kpis(s,[[tr('صافي الثروة','Net worth'),nw.net],[tr('الكاش والبنوك','Cash & banks'),nw.cash+nw.banks],[tr('الاستثمار','Investments'),nw.inv],[tr('الديون والسلف عليك','Debts & owed'),-nw.debt]]);
+  X.section(s,tr('الدخل والمصروف شهرياً','Monthly income & expenses'),8);
+  const mr=months.map(m=>{const L=TX.filter(x=>x.date.startsWith(m)),i=L.filter(x=>x.type==='income').reduce((a,x)=>a+E(x),0),e=L.filter(x=>x.type==='expense').reduce((a,x)=>a+E(x),0);return[mLabel(m),i,e,i-e,i?(i-e)/i:0]});
+  X.table(s,[tr('الشهر','Month'),tr('الدخل','Income'),tr('المصروف','Expenses'),tr('الصافي','Net'),tr('نسبة الادخار','Savings rate')],mr,['txt','num','num','num','pct'],{total:tr('الإجمالي','Total'),sum:[1,2,3],pctOf:{4:[3,1]}});
+  /* pivot: category x month */
+  const pm=months.slice(-12),cats=[...new Set(TX.filter(x=>x.type==='expense').map(x=>x.cat||'_'))];X.section(s,tr('المصروفات حسب القسم والشهر (جدول محوري)','Expenses by category and month (pivot)'),Math.max(8,pm.length+3));
+  const tot=TX.filter(x=>x.type==='expense').reduce((a,x)=>a+E(x),0);
+  const pr=cats.map(c=>{const L=TX.filter(x=>x.type==='expense'&&(x.cat||'_')===c),row=[nm(cat(c))||tr('بدون قسم','Uncategorised'),...pm.map(m=>L.filter(x=>x.date.startsWith(m)).reduce((a,x)=>a+E(x),0))];const sm=L.reduce((a,x)=>a+E(x),0);return[...row,sm,tot?sm/tot:0]}).sort((a,b)=>b[b.length-2]-a[a.length-2]);
+  X.table(s,[tr('القسم','Category'),...pm.map(mLabel),tr('الإجمالي','Total'),tr('النسبة','Share')],pr,['txt',...pm.map(()=>'num'),'num','pct'],{total:tr('الإجمالي','Total'),sum:[...pm.map((_,i)=>i+1),pm.length+1]});
+  if(months.length>12)X.put(s,s.r-2,0,tr('الجدول المحوري بيعرض آخر 12 شهر في الفترة.','The pivot shows the last 12 months of the period.'),X.ST.note);
+  X.widths(s,[26,...Array(Math.max(7,pm.length+2)).fill(15)]);S.push(s)}
+ /* income & expenses detail + by branch */
+ if(o.sec.flow){const L=TX.filter(x=>(x.type==='expense'||x.type==='income')&&(!o.cat||x.cat===o.cat));const s=X.Sheet(tr('الدخل والمصروف','Income & expenses'),'2E7D32');X.title(s,tr('الدخل والمصروف — تفصيلي','Income & expenses — detail'),sub+(o.cat?'   ·   '+nm(cat(o.cat)):''),10);
+  X.table(s,[tr('التاريخ','Date'),tr('النوع','Type'),tr('القسم','Category'),tr('الفرع','Branch'),tr('الحساب','Account'),tr('المبلغ','Amount'),tr('العملة','Currency'),tr('بالجنيه','In EGP'),tr('المنتجات','Products'),tr('ملاحظة','Note')],
+   L.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>{const c=cat(x.cat);return[x.date,TN[x.type],nm(c)||'',nm(subOf(c,x.sub))||'',x.acc?accName(acc(x.acc)):'',x.type==='expense'?-(+x.amt):+x.amt,txCur(x),x.type==='expense'?-E(x):E(x),x.items?x.items.map(i=>i.n+' ×'+i.q).join('، '):'',(x.note||'')+(x.nob?' ('+tr('بدون تأثير على الرصيد','no balance effect')+')':'')]}),
+   ['dt','txt','txt','txt','txt','num','dt','num','txt','txt'],{total:tr('الصافي','Net'),sum:[7],filter:1,freeze:1});X.widths(s,[13,12,18,20,22,14,9,15,30,34]);S.push(s);
+  const b=X.Sheet(tr('حسب القسم والفرع','By category & branch'),'43A047');X.title(b,tr('المصروفات حسب القسم والفرع','Expenses by category & branch'),sub,7);
+  const ex=L.filter(x=>x.type==='expense'),tot=ex.reduce((a,x)=>a+E(x),0),G={};ex.forEach(x=>{const k=(x.cat||'_')+'|'+(x.sub||'');const g=G[k]||(G[k]={c:x.cat,s:x.sub,n:0,v:0});g.n++;g.v+=E(x)});
+  const ct={};Object.values(G).forEach(g=>ct[g.c]=(ct[g.c]||0)+g.v);
+  X.table(b,[tr('القسم','Category'),tr('الفرع','Branch'),tr('عدد العمليات','Entries'),tr('الإجمالي','Total'),tr('متوسط العملية','Average'),tr('من القسم','Of category'),tr('من الكل','Of all')],
+   Object.values(G).sort((a,b_)=>ct[b_.c]-ct[a.c]||b_.v-a.v).map(g=>{const c=cat(g.c);return[nm(c)||tr('بدون قسم','Uncategorised'),nm(subOf(c,g.s))||'—',g.n,g.v,g.n?g.v/g.n:0,ct[g.c]?g.v/ct[g.c]:0,tot?g.v/tot:0]}),
+   ['txt','txt','int','num','num','pct','pct'],{total:tr('الإجمالي','Total'),sum:[2,3],filter:1,freeze:1});X.widths(b,[22,24,13,16,16,12,12]);S.push(b)}
+ /* accounts */
+ if(o.sec.accts){const s=X.Sheet(tr('الحسابات','Accounts'),'1565C0');X.title(s,tr('الحسابات والأرصدة الحالية','Accounts & current balances'),`${tr('الأرصدة كما هي الآن','Balances as of now')}   ·   ${fd(today())}`,7);
+  const L=M.accounts.filter(a=>a.type!=='debit');X.table(s,[tr('البنك / المكان','Bank / place'),tr('النوع','Type'),tr('الحساب','Account'),tr('العملة','Currency'),tr('الرصيد','Balance'),tr('بالجنيه','In EGP'),tr('ملاحظة','Note')],
+   L.map(a=>[a.bank?(M.banks.find(b=>b.id===a.bank)?.name||''):tr('بدون بنك','No bank'),tr(...(ATYPES[a.type]||['',''])),accName(a),a.cur,C.bal[a.id]||0,toE(C.bal[a.id]||0,a.cur),a.note||'']),['txt','txt','txt','dt','num','num','txt'],{total:tr('الإجمالي','Total'),sum:[5],filter:1,freeze:1});X.widths(s,[20,18,30,9,16,16,28]);S.push(s)}
+ /* advances */
+ if(o.sec.adv){const s=X.Sheet(tr('السلف','Advances'),'EF6C00');X.title(s,tr('السلف لك وعليك','Advances owed to you and by you'),`${tr('الأرصدة الحالية + حركات الفترة','Current balances + period activity')}   ·   ${per}`,7);
+  const P_=Object.values(C.lends).filter(p=>person(p.id)&&(p.outE>0.004||p.oweE>0.004||p.hist.some(inR)||p.items.length||p.bitems.length));
+  X.section(s,tr('الأرصدة الحالية لكل شخص','Current balance per person'),7);X.table(s,[tr('الشخص','Person'),tr('مستحق لك','Owed to you'),tr('مستحق عليك','You owe'),tr('الصافي','Net'),tr('أقرب استحقاق','Next due'),tr('الحالة','Status')],
+   P_.map(p=>[person(p.id).name,p.outE,p.oweE,p.outE-p.oweE,p.next||p.bnext||'',p.over||p.bover?tr('متأخرة','Overdue'):(p.outE>0.004||p.oweE>0.004)?tr('مفتوحة','Open'):tr('مسددة','Settled')]).sort((a,b)=>b[3]-a[3]),['txt','num','num','num','dt','dt'],{total:tr('الإجمالي','Total'),sum:[1,2,3],filter:1,freeze:1});
+  X.section(s,tr('حركات السلف في الفترة','Advance activity in the period'),7);X.table(s,[tr('التاريخ','Date'),tr('الشخص','Person'),tr('النوع','Type'),tr('المبلغ','Amount'),tr('العملة','Currency'),tr('الاستحقاق','Due'),tr('ملاحظة','Note')],
+   TX.filter(x=>['lend','repay','borrow','payback'].includes(x.type)).sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,person(x.person)?.name||'',TN[x.type],+x.amt,txCur(x),x.due||'',x.note||'']),['dt','txt','txt','num','dt','dt','txt']);X.widths(s,[22,16,16,16,14,14,30]);S.push(s)}
+ /* investments */
+ if(o.sec.inv){const s=X.Sheet(tr('الاستثمار','Investments'),'C9A227');const T=invTotals();X.title(s,tr('الاستثمار — المحفظة والحركات','Investments — portfolio & activity'),`${tr('سعر جرام 21 الآن: ','Gram 21 now: ')}${fmt(+M.g21||0)}   ·   ${tr('سعر جرام 999 فضة: ','Silver 999: ')}${fmt(+M.s999||0)}   ·   ${per}`,9);
+  X.section(s,tr('ملخص المحفظة','Portfolio summary'),9);X.kpis(s,[[tr('القيمة الحالية','Current value'),T.val],[tr('التكلفة','Cost'),T.cost],[tr('ربح/خسارة غير محققة','Unrealised P/L'),T.pl],[tr('أرباح محققة','Realised'),T.real]]);
+  for(const m of['gold','silver']){const open=C.glots.filter(L=>mOf(L.t)===m&&L.rem21>0.004);if(!open.length)continue;const p=m==='silver'?(+M.s999||0):(+M.g21||0),rl=m==='silver'?'999':'21';
+   X.section(s,(m==='silver'?tr('الفضة اللي معاك','Silver held'):tr('الذهب اللي معاك','Gold held')),9);
+   X.table(s,[tr('تاريخ الشراء','Bought'),tr('النوع','Type'),tr('البيان','Description'),tr('الوزن (جم)','Weight (g)'),tr('العيار','Fineness'),tr('المتبقي بعيار ','Left @ ')+rl,tr('التكلفة','Cost'),tr('القيمة الآن','Value now'),tr('ربح/خسارة','P/L')],
+    open.map(L=>{const cst=L.remCost!=null?L.remCost:(L.w21?L.cost*L.rem21/L.w21:0),val=L.rem21*p;return[L.t.date,gkName(L.t.gk),L.t.note||'',+L.t.w||0,+L.t.fin||0,L.rem21,cst,val,val-cst]}),['dt','txt','txt','num','int','num','num','num','num'],{total:tr('الإجمالي','Total'),sum:[3,5,6,7,8],freeze:1})}
+  const AS=M.assets.filter(a=>C.hold[a.id]&&(C.hold[a.id].qty>0||C.hold[a.id].cost));if(AS.length){X.section(s,tr('أصول أخرى (عملات رقمية، أسهم، ألماظ وأحجار…)','Other assets (crypto, stocks, gems…)'),9);
+   X.table(s,[tr('الأصل','Asset'),tr('النوع','Type'),tr('الكمية','Qty'),tr('الوحدة','Unit'),tr('متوسط الشراء','Avg cost'),tr('السعر الحالي','Price'),tr('القيمة','Value'),tr('ربح/خسارة','P/L'),tr('العملة','Currency')],
+    AS.map(a=>{const h=C.hold[a.id],val=h.qty*(+a.price||0);return[a.name,nm(M.atypes.find(x=>x.id===a.type))||'',h.qty,a.unit||'',h.qty?h.cost/h.qty:0,+a.price||0,val,val-h.cost,a.cur]}),['txt','txt','num','dt','num','num','num','num','dt'])}
+  X.section(s,tr('حركات الاستثمار في الفترة','Investment activity in the period'),9);
+  X.table(s,[tr('التاريخ','Date'),tr('العملية','Entry'),tr('البيان','Description'),tr('الوزن / الكمية','Weight / qty'),tr('سعر جرام المرجع','Ref. gram price'),tr('المبلغ','Amount'),tr('العملة','Currency'),'',''],
+   TX.filter(x=>['gbuy','gsell','buy','sell'].includes(x.type)).sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,TN[x.type],x.gk?gkName(x.gk)+(x.note?' — '+x.note:''):(asset(x.asset)?.name||''),+(x.w||x.qty||0),+(x.p21||0),+x.amt,txCur(x),'','']),['dt','txt','txt','num','num','num','dt','txt','txt']);
+  X.widths(s,[16,22,30,14,14,16,16,16,14]);S.push(s)}
+ /* partners */
+ if(o.sec.part&&M.projects.length){const s=X.Sheet(tr('الشركاء','Partners'),'6A1B9A');X.title(s,tr('الشراكات — الحصص والقيم','Partnerships — shares & values'),`${tr('بأسعار اليوم','At today’s prices')}   ·   ${fd(today())}`,7);
+  const rows=[];allProjects().forEach(P=>{const c=projCalc(P);P.partners.forEach(p=>{const x=c.pa[p.id];if(!x)return;rows.push([P.name,p.name+(p.me?' ('+tr('أنا','me')+')':''),x.pct,x.value,x.gold,x.silver,cashTxt(x.cash)])})});
+  X.table(s,[tr('المشروع','Project'),tr('الشريك','Partner'),tr('النسبة','Share'),tr('القيمة بالجنيه','Value (EGP)'),tr('ذهب ع21 (جم)','Gold 21 (g)'),tr('فضة 999 (جم)','Silver 999 (g)'),tr('النقدي','Cash')],rows,['txt','txt','pct','num','num','num','txt'],{filter:1,freeze:1});X.widths(s,[24,22,11,18,15,15,30]);S.push(s)}
+ /* products */
+ if(o.sec.prod){const G=prodAll();if(G.length){const s=X.Sheet(tr('منتجاتي','Products'),'AD1457');X.title(s,tr('منتجاتي — تطور الأسعار','My products — price changes'),sub,10);
+  X.table(s,[tr('المنتج','Product'),tr('الوحدة','Unit'),tr('القسم','Category'),tr('أول سعر','First price'),tr('آخر سعر','Last price'),tr('التغيير','Change'),tr('النسبة','Change %'),tr('آخر تغيير','Last change'),tr('عدد مرات الشراء','Purchases'),tr('الزيادة المدفوعة','Extra paid')],
+   G.sort((a,b)=>b.chgPct-a.chgPct).map(g=>{const c=cat(g.cat),sb=subOf(c,g.sub);return[g.name,unitL(g.u),nm(c)+(sb?' › '+nm(sb):''),g.first.up,g.last.up,g.chg,g.chgPct/100,g.ls?g.ls.d:'',g.e.length,g.extra]}),['txt','dt','txt','num','num','num','pct','dt','int','num'],{total:tr('الإجمالي','Total'),sum:[9],filter:1,freeze:1});X.widths(s,[24,10,26,13,13,13,11,13,12,16]);S.push(s)}}
+ /* vehicles */
+ if(o.sec.veh){const VS=M.vehicles.filter(v=>!o.veh||v.id===o.veh);VS.forEach(v=>{const St=vehStats(v),s=X.Sheet(tr('مركبة - ','Vehicle - ')+v.name,'455A64'),vp=o.vpart||'all',L=St.tx.filter(inR);
+  X.title(s,tr('مركباتي — ','My vehicles — ')+v.name,`${tr(...(FUELS[v.fuel]||FUELS['92']))}${v.plate?'   ·   '+v.plate:''}   ·   ${per}`,8);
+  if(vp==='all'){X.section(s,tr('مؤشرات المركبة','Vehicle indicators'),8);X.kpis(s,[[tr('العداد التقديري (كم)','Est. odometer (km)'),St.est||St.lastKm||0],[tr('كم / لتر','km / L'),St.kml||0],[tr('تكلفة الكيلو الشاملة','Total cost per km'),St.perKm||0],[tr('مصاريف الفترة','Period costs'),L.reduce((a,x)=>a+E(x),0)]]);
+   X.section(s,tr('توزيع المصاريف','Cost breakdown'),8);const G={};L.forEach(x=>{G[x.sub||'_']=(G[x.sub||'_']||0)+E(x)});const tt=Object.values(G).reduce((a,b)=>a+b,0);
+   X.table(s,[tr('البند','Item'),tr('الإجمالي','Total'),tr('النسبة','Share')],Object.keys(G).sort((a,b)=>G[b]-G[a]).map(k=>[nm(subOf(cat('car'),k))||tr('بدون فرع','No branch'),G[k],tt?G[k]/tt:0]),['txt','num','pct'],{total:tr('الإجمالي','Total'),sum:[1]})}
+  if(vp==='all'||vp==='fuel'){X.section(s,tr('سجل البنزين','Fuel log'),8);X.table(s,[tr('التاريخ','Date'),tr('لترات','Litres'),tr('سعر اللتر','Per litre'),tr('المبلغ','Amount'),tr('العداد','Odometer'),tr('المسافة','Distance'),tr('كم / لتر','km / L'),tr('تانك فل','Full tank')],
+   St.fillRows.filter(r=>inR(r.t)).map(r=>[r.t.date,r.l,r.ppl,E(r.t),r.odo,r.dist,r.kml,r.t.vx?.full?'✓':'']),['dt','num','num','num','int','int','num','dt'],{total:tr('الإجمالي','Total'),sum:[1,3,5],filter:vp==='fuel',freeze:vp==='fuel'})}
+  if(vp==='all'||vp==='maint'){X.section(s,tr('سجل الصيانة وقطع الغيار','Service & parts log'),8);X.table(s,[tr('التاريخ','Date'),tr('البند','Item'),tr('القطعة / الزيت','Part / oil'),tr('العداد','Odometer'),tr('الورشة','Workshop'),tr('الضمان','Warranty'),tr('المبلغ','Amount'),tr('ملاحظة','Note')],
+   L.filter(x=>['car-1','car-2','car-3','car-4'].includes(x.sub)).sort((a,b)=>a.date<b.date?-1:1).map(x=>[x.date,nm(subOf(cat('car'),x.sub))||'',[x.vx?.part,x.vx?.oil,x.vx?.visc].filter(Boolean).join(' '),+(x.vx?.odo||0),x.vx?.shop||'',[x.vx?.wkm?x.vx.wkm+' '+tr('كم','km'):'',x.vx?.wmon?x.vx.wmon+' '+tr('شهر','mo'):''].filter(Boolean).join(' / '),E(x),x.note||'']),['dt','txt','txt','int','txt','txt','num','txt'],{total:tr('الإجمالي','Total'),sum:[6],filter:vp==='maint',freeze:vp==='maint'})}
+  if((vp==='all'||vp==='inst')&&St.inst){const q=St.inst;X.section(s,tr('أقساط المركبة','Vehicle instalments'),8);X.kpis(s,[[tr('المدفوع','Paid'),q.paidAmt],[tr('الباقي','Remaining'),q.leftAmt],[tr('أقساط مدفوعة','Instalments paid'),q.paid],[tr('أقساط باقية','Instalments left'),q.left]]);
+   X.table(s,[tr('رقم القسط','No.'),tr('تاريخ الاستحقاق','Due date'),tr('المبلغ','Amount'),tr('الحالة','Status')],Array.from({length:q.I.n},(_,i)=>[i+1,addMon(q.I.start,i),q.I.amt,i<q.paid?tr('مدفوع','Paid'):addMon(q.I.start,i)<today()?tr('متأخر','Overdue'):tr('قادم','Upcoming')]),['int','dt','num','dt'],{total:tr('الإجمالي','Total'),sum:[2]})}
+  X.widths(s,[16,22,20,16,18,16,16,26]);S.push(s)})}
+ /* full log */
+ if(o.sec.log){const s=X.Sheet(tr('سجل العمليات','All entries'),'757575');X.title(s,tr('سجل كل العمليات','All entries log'),sub,10);
+  X.table(s,[tr('التاريخ','Date'),tr('النوع','Type'),tr('المبلغ','Amount'),tr('العملة','Currency'),tr('بالجنيه','In EGP'),tr('الحساب','Account'),tr('إلى حساب','To account'),tr('القسم / الفرع','Category / branch'),tr('الشخص / الأصل','Person / asset'),tr('ملاحظة','Note')],
+   TX.slice().sort((a,b)=>a.date<b.date?-1:1).map(x=>{const c=cat(x.cat);return[x.date,TN[x.type]||x.type,+x.amt||0,txCur(x),E(x),x.acc?accName(acc(x.acc)):x.from?accName(acc(x.from)):'',x.to?accName(acc(x.to)):'',[nm(c),nm(subOf(c,x.sub))].filter(Boolean).join(' › '),person(x.person)?.name||asset(x.asset)?.name||(x.gk?gkName(x.gk):''),(x.note||'')+(x.nob?' ('+tr('بدون تأثير على الرصيد','no balance effect')+')':'')]}),
+   ['dt','txt','num','dt','num','txt','txt','txt','txt','txt'],{filter:1,freeze:1});X.widths(s,[13,16,14,9,15,22,22,26,20,34]);S.push(s)}
+ if(!S.length)return null;return XL.book(S,LANG==='ar')}
+let XO=null;
+function openXlsx(){const[f0,t0]=range();XO=XO||{rp:V.rp||'m',from:f0<'0001'?'':f0,to:t0>'9000'?today():t0,sec:{sum:1,flow:1,accts:1,adv:1,inv:1,part:1,prod:1,veh:1,log:0},cat:'',veh:'',vpart:'all'};const O=XO;
+ const cb=(k,l)=>`<label class="ck" style="margin:0 0 8px"><input type="checkbox" name="x_${k}" ${O.sec[k]?'checked':''}> ${l}</label>`;
+ const cats=M.cats.filter(c=>(c.type||'exp')!=='inc'||true);
+ const body=`<div class="f"><span>${tr('الفترة','Period')}</span><div class="chips">${[['m',tr('هذا الشهر','This month')],['pm',tr('الشهر الماضي','Last month')],['3m',tr('آخر 3 شهور','Last 3 months')],['y',tr('هذه السنة','This year')],['all',tr('كل الفترات','All time')],['c',tr('مخصصة','Custom')]].map(([k,l])=>`<button type="button" class="chip ${O.rp===k?'on':''}" data-act="xrp" data-v="${k}">${l}</button>`).join('')}</div></div>
+ ${O.rp==='c'?`<div class="f2"><label class="f"><span>${tr('من','From')}</span><input type="date" name="x_from" value="${esc(O.from||'')}"></label><label class="f"><span>${tr('إلى','To')}</span><input type="date" name="x_to" value="${esc(O.to||today())}"></label></div>`:''}
+ <div class="f"><span>${tr('محتوى التقرير','Report contents')}</span>
+ ${cb('sum',tr('الملخص: مؤشرات، شهري، وجدول محوري للمصروفات','Summary: indicators, monthly, expenses pivot'))}
+ ${cb('flow',tr('الدخل والمصروف (تفصيلي + حسب القسم والفرع)','Income & expenses (detail + by branch)'))}
+ ${O.sec.flow?`<label class="f" style="margin:-2px 0 10px;padding-inline-start:26px"><span>${tr('القسم','Category')}</span><select name="x_cat"><option value="">${tr('كل الأقسام','All categories')}</option>${M.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===O.cat?'selected':''}>${esc(nm(c))}</option>`).join('')}</select></label>`:''}
+ ${cb('accts',tr('الحسابات والأرصدة','Accounts & balances'))}${cb('adv',tr('السلف','Advances'))}${cb('inv',tr('الاستثمار','Investments'))}${M.projects.length||SP.list?.length?cb('part',tr('الشركاء','Partners')):''}${cb('prod',tr('منتجاتي','My products'))}
+ ${M.vehicles.length?cb('veh',tr('مركباتي','My vehicles')):''}
+ ${M.vehicles.length&&O.sec.veh?`<div class="f2" style="padding-inline-start:26px"><label class="f"><span>${tr('المركبة','Vehicle')}</span><select name="x_vid"><option value="">${tr('كل المركبات','All vehicles')}</option>${M.vehicles.map(v=>`<option value="${esc(v.id)}" ${v.id===O.veh?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label><label class="f"><span>${tr('الجزء','Part')}</span><select name="x_vpart">${[['all',tr('كامل','Everything')],['fuel',tr('البنزين فقط','Fuel only')],['maint',tr('الصيانة فقط','Service only')],['inst',tr('الأقساط فقط','Instalments only')]].map(([k,l])=>`<option value="${k}" ${k===O.vpart?'selected':''}>${l}</option>`).join('')}</select></label></div>`:''}
+ ${cb('log',tr('سجل كل العمليات','Full entries log'))}</div>
+ <div class="hint">${tr('ملف Excel منسّق: شيت لكل قسم، عناوين ومؤشرات، فلاتر، إجماليات تتحدث مع الفلتر، وجدول محوري للمصروفات.','A formatted Excel file: a sheet per section, headers and indicators, filters, totals that follow the filter, and an expenses pivot.')}</div>`;
+ openSheet(tr('تقرير Excel','Excel report'),body,`<button class="btn gh" data-act="close">${tr('إلغاء','Cancel')}</button><button class="btn" data-act="save">${tr('تحميل التقرير','Download report')}</button>`,
+ {change:n=>{xRead();if(n==='x_flow'||n==='x_veh')openXlsx()},save:()=>{xRead();const[fr,to]=xRange();if(!Object.values(O.sec).some(Boolean))return toast(tr('اختر محتوى واحد على الأقل','Pick at least one section'));
+  let blob;try{blob=buildXlsx({...O,from:fr,to})}catch(e){console.error(e);return toast(tr('حدث خطأ أثناء إنشاء التقرير','Something went wrong building the report'))}if(!blob)return toast(tr('لا توجد بيانات','No data'));
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=tr('خزنتي-تقرير-','MyVault-report-')+today()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);closeSheet();toast(tr('تم تحميل التقرير ✓','Report downloaded ✓'))}})}
+function xRead(){const f=F(),O=XO;Object.keys(O.sec).forEach(k=>{if(f['x_'+k]!==undefined)O.sec[k]=!!f['x_'+k]});if(f.x_from!==undefined)O.from=f.x_from;if(f.x_to!==undefined)O.to=f.x_to;if(f.x_cat!==undefined)O.cat=f.x_cat;if(f.x_vid!==undefined)O.veh=f.x_vid;if(f.x_vpart!==undefined)O.vpart=f.x_vpart}
+function xRange(){const O=XO,td=today(),m=td.slice(0,7),y=td.slice(0,4);switch(O.rp){case'm':return[m+'-01',m+'-31'];case'pm':{const p=addMonths(m,-1);return[p+'-01',p+'-31']}case'3m':return[addMonths(m,-2)+'-01',m+'-31'];case'y':return[y+'-01-01',y+'-12-31'];case'all':return['0000-01-01','9999-12-31'];default:return[O.from||'0000-01-01',O.to||td]}}
+
+/* ---------- voice entry ---------- */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+const AWN={'واحد':1,'اتنين':2,'اثنين':2,'تلاتة':3,'ثلاثة':3,'اربعة':4,'أربعة':4,'خمسة':5,'ستة':6,'سبعة':7,'تمانية':8,'ثمانية':8,'تسعة':9,'عشرة':10,'عشرين':20,'تلاتين':30,'ثلاثين':30,'اربعين':40,'أربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'ثمانين':80,'تسعين':90,'مية':100,'ميه':100,'مائة':100,'مئة':100,'ميتين':200,'مائتين':200,'تلتمية':300,'ثلاثمائة':300,'ربعمية':400,'أربعمائة':400,'خمسمية':500,'خمسمائة':500,'ستمية':600,'سبعمية':700,'تمنمية':800,'تسعمية':900,'تلت':3,'تلات':3,'اربع':4,'أربع':4,'خمس':5,'ست':6,'سبع':7,'تمن':8,'تسع':9,'عشر':10,'نص':0.5,'ألف':1000,'الف':1000,'آلاف':1000,'الاف':1000,'ألفين':2000,'الفين':2000};
+function voiceAmount(s){s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(\d)[,٬](\d{3})/g,'$1$2').replace(/٫/g,'.');const m=s.match(/\d+(?:\.\d+)?/g);if(m){let v=Math.max(...m.map(Number));if(/\d\s*(ألف|الف|آلاف)/.test(s)&&v<1000)v*=1000;return v}
+ let tot=0,cur=0;s.split(/\s+|و(?=\S)/).forEach(w=>{const n=AWN[w.replace(/^و/,'')];if(!n)return;if(n===1000||n===2000){cur=(cur||1)*(n===2000?2000:1000);tot+=cur;cur=0}else cur+=n});return tot+cur}
+function voiceParse(text){const s=' '+text.toLowerCase()+' ',o={note:text.trim()};const amt=voiceAmount(text);if(amt>0)o.amt=String(amt);
+ if(/قبضت|مرتب|راتب|دخل|استلمت|جالي|اتحول لي|salary|income|received/.test(s))o.type='income';else if(/سلفت|سلفة ل|اديت .* سلف|lent/.test(s))o.type='lend';else o.type='expense';
+ if(o.type==='lend'){const pp=M.persons.filter(p=>p.name&&s.includes(' '+p.name.toLowerCase())).sort((a,b)=>b.name.length-a.name.length)[0];const mm=text.match(/سلفت\s+(?:ل|لـ)?\s*([^\s\d]+)/);o.pname=pp?pp.name:(mm&&!AWN[mm[1]]?mm[1]:'');o.dir='out'}
+ let best=null;for(const c of M.cats.filter(c=>c.kind===o.type)){const cn=[c.ar,c.en,nm(c)].filter(Boolean).map(x=>x.toLowerCase());for(const sb of c.subs||[]){[sb.ar,sb.en,nm(sb)].filter(Boolean).forEach(w=>{w=w.toLowerCase();if(w.length>1&&s.includes(w)&&(!best||w.length>best.len))best={c:c.id,s:sb.id,len:w.length}})}cn.forEach(w=>{if(w.length>1&&s.includes(w)&&(!best||w.length>best.len))best={c:c.id,s:'',len:w.length-0.5}})}
+ const SYN=[[/بنزين|بنزينة|fuel|petrol/,'car','car-0'],[/زيت|oil change/,'car','car-2'],[/سوبر ?ماركت|بقالة|grocer/,'food','food-0']];if(!best)for(const[r,c,sb]of SYN)if(r.test(s)&&cat(c)){best={c,s:subOf(cat(c),sb)?sb:''};break}
+ if(best&&o.type!=='lend'){o.cat=best.c;o.sub=best.s}
+ if(/كاش|نقدي|cash/.test(s))o.acc='cash';else{const b=M.banks.find(b=>b.name&&s.includes(b.name.toLowerCase()));if(b){const a=M.accounts.find(a=>a.bank===b.id&&(a.type==='current'||a.type==='savings'))||M.accounts.find(a=>a.bank===b.id);if(a)o.acc=a.id}else if(/فيزا|كريديت|كارت|visa|card/.test(s)){const a=M.accounts.find(a=>a.type==='credit')||M.accounts.find(a=>a.type==='debit');if(a)o.acc=a.id}}
+ return o}
+let VREC=null;
+function voiceStart(){if(!SRC)return toast(tr('التسجيل بالصوت غير مدعوم في هذا المتصفح — استخدم Chrome','Voice entry isn’t supported here — use Chrome'));if(VREC){try{VREC.stop()}catch(e){}VREC=null;return}
+ const r=new SRC();VREC=r;r.lang=LANG==='ar'?'ar-EG':'en-US';r.interimResults=false;r.maxAlternatives=1;const btn=$('#ov [data-act=voice]');if(btn)btn.classList.add('rec');toast(tr('اتكلم دلوقتي… مثال: صرفت 200 جنيه بنزين كاش','Speak now… e.g. spent 200 on fuel, cash'));
+ r.onresult=e=>{const txt=e.results[0][0].transcript;const o=voiceParse(txt);if(!Q)return;captureQE();if(o.type&&o.type!==Q.type&&!Q.id){Q.type=o.type;if(o.type==='lend')Q.dir='out';if(o.cat&&cat(o.cat)&&cat(o.cat).kind!==o.type){o.cat='';o.sub=''}}else if(o.cat&&cat(o.cat)&&cat(o.cat).kind!==Q.type){o.cat='';o.sub=''}if(o.cat&&o.cat!==Q.cat&&!o.sub)Q.sub='';['amt','cat','sub','acc','pname','dir'].forEach(k=>{if(o[k]!=null&&o[k]!=='')Q[k]=o[k]});if(o.acc&&PK.acc)delete PK.acc;Q.note=Q.note?Q.note:o.note;renderQE();toast('🎤 '+txt)};
+ r.onerror=e=>{toast(e.error==='not-allowed'?tr('اسمح للمتصفح باستخدام الميكروفون','Allow microphone access'):e.error==='no-speech'?tr('ما سمعتش حاجة — جرّب تاني','Didn’t hear anything — try again'):tr('تعذّر التسجيل بالصوت','Voice entry failed'))};
+ r.onend=()=>{VREC=null;const b=$('#ov [data-act=voice]');if(b)b.classList.remove('rec')};try{r.start()}catch(e){VREC=null}}
+
+/* ---------- Android back button ---------- */
+let BACKARM=0,POPT=0;
+function backGuard(){try{if(!history.state||!history.state.mvg){if(!history.state||!history.state.mvb)history.replaceState({mvb:1},'',location.href);history.pushState({mvg:1},'',location.pathname+location.search+'#'+(V.view||'home'))}}catch(e){}}
+addEventListener('popstate',e=>{if(!KEY||!e.state||!e.state.mvb)return;POPT=Date.now();
+ const cf=$('#cf');if(cf&&!cf.hidden){cf.hidden=true;backGuard();return}
+ if(!$('#ov').hidden){closeSheet();backGuard();return}
+ if(V.view!=='home'){go('home');backGuard();return}
+ if(Date.now()-BACKARM<2200){history.back();return}BACKARM=Date.now();toast(tr('اضغط رجوع مرة تانية للخروج','Press back again to exit'));backGuard()});
+
+
+function startApp(){migrateSilver();setTimeout(()=>gdAuto(),2500);setTimeout(()=>{spStart();spJoin()},800);if(M.lang&&M.lang!==LANG){LANG=M.lang;lsSet('mv_lang',LANG)}applyLang();$('#lock').hidden=true;$('#app').hidden=false;subscribe();backGuard();
  const h=location.hash.slice(1);V.view=[...VIEWS,'prefs','guide'].includes(h)?h:'home';setSync('ok');render();lastAct=Date.now();setTimeout(()=>autoRates(),1500)}
 function doLock(msg){if(!KEY)return;spStop();const go=async()=>{try{if(dirty.size)await flush()}catch(e){}if(UNSUB){UNSUB();UNSUB=null}KEY=null;S=null;M=null;C=null;closeSheet();RAW=null;await loadAuth();if(msg)renderLock('login',msg)};go()}
 function subscribe(){if(Store.mode!=='cloud'||UNSUB)return;
@@ -937,7 +1150,7 @@ function vGuide(){const keys=['home','flow','banks','advances','invest','partner
 function range(){const td=today(),m=td.slice(0,7),y=td.slice(0,4);switch(V.rp){case'm':return[m+'-01',m+'-31'];case'pm':{const p=addMonths(m,-1);return[p+'-01',p+'-31']}case'3m':return[addMonths(m,-2)+'-01',m+'-31'];case'y':return[y+'-01-01',y+'-12-31'];case'py':return[(y-1)+'-01-01',(y-1)+'-12-31'];case'all':return['0000-01-01','9999-12-31'];default:return[V.rf||'0000-01-01',V.rto||td]}}
 function vReports(){const[f,t]=range();const list=C.tx.filter(x=>x.date>=f&&x.date<=t),s=sumIE(list);
  const tabs=[['sum',tr('ملخص','Summary')],['exp',tr('المصروفات','Expenses')],['inc',tr('الدخل','Income')],['st',tr('كشف حساب','Statement')],['adv',tr('السلف','Advances')],['inv',tr('الاستثمار','Investments')]];
- let h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">${tr('التقارير','Reports')}</h2><button class="btn sm gh sp" data-act="csv">${tr('تصدير Excel (CSV)','Export Excel (CSV)')}</button></div>
+ let h=`<div class="row" style="margin-bottom:12px"><h2 style="margin:0">${tr('التقارير','Reports')}</h2><button class="btn sm gh sp" data-act="xlsx">📊 ${tr('تقرير Excel','Excel report')}</button></div>
  <div class="chips" style="margin-bottom:10px">${[['m',tr('هذا الشهر','This month')],['pm',tr('الشهر الماضي','Last month')],['3m',tr('آخر 3 شهور','Last 3 months')],['y',tr('هذه السنة','This year')],['py',tr('السنة الماضية','Last year')],['all',tr('كل الفترات','All time')],['c',tr('فترة مخصصة','Custom')]].map(([k,l])=>`<button class="chip ${V.rp===k?'on':''}" data-act="rp" data-v="${k}">${l}</button>`).join('')}</div>
  ${V.rp==='c'?`<div class="f2" style="margin-bottom:10px;max-width:420px"><label class="f"><span>${tr('من','From')}</span><input type="date" id="rf" value="${esc(V.rf)}"></label><label class="f"><span>${tr('إلى','To')}</span><input type="date" id="rto" value="${esc(V.rto)}"></label></div>`:''}
  <div class="seg" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button class="${V.rt===k?'on':''}" data-act="rt" data-v="${k}">${l}</button>`).join('')}</div>`;
@@ -1429,8 +1642,8 @@ function render(soft){if(!KEY||!M)return;if(soft){clearTimeout(rT);rT=setTimeout
  {const bn=$('#bnav'),sl=bn.scrollLeft,was=bn.dataset.v;bn.innerHTML=nav;bn.scrollLeft=sl;if(was!==V.view){bn.dataset.v=V.view;const on=bn.querySelector('.nv.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}}$('#side').innerHTML=`<div class="brand"><span class="mono">${tr('خ','V')}</span><span>${tr('خزنتي','My Vault')}</span></div>${nav}<button class="nv ${V.view==='prefs'?'on':''}" data-act="nav" data-v="prefs"><svg viewBox="0 0 24 24">${ICON.prefs}</svg><span>${tr('الإعدادات','Settings')}</span></button><button class="nv ${V.view==='guide'?'on':''}" data-act="nav" data-v="guide"><svg viewBox="0 0 24 24">${ICON.guide}</svg><span>${tr('دليل الاستخدام','User guide')}</span></button>`;
  const f={partners:vPartners,guide:vGuide,home:vHome,flow:vFlow,banks:vBanks,advances:vAdv,invest:vInvest,reports:vReports,prefs:vPrefs,prods:vProds,veh:vVeh}[V.view]||vHome;
  $('#main').innerHTML=f();if(V.view==='flow')fillTxList();setSync(dirty.size?'saving':'ok')}
-function go(v){V.view=v;if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(KEY&&[...VIEWS,'prefs','guide'].includes(h)&&h!==V.view){V.view=h;render()}});
+function go(v){V.view=v;if(location.hash.slice(1)!==v)history.replaceState(history.state,'','#'+v);render();scrollTo(0,0)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(Date.now()-POPT<400)return;if(KEY&&[...VIEWS,'prefs','guide'].includes(h)&&h!==V.view){V.view=h;render()}});
 function applyLang(){document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';document.title=tr('خزنتي','My Vault');$('#langBtn').textContent=LANG==='ar'?'EN':'ع';$('#helpBtn').textContent=tr('شرح','Help');const b=document.querySelector('.top .brand span:last-child');if(b)b.textContent=tr('خزنتي','My Vault');const m=document.querySelector('.top .brand .mono');if(m)m.textContent=tr('خ','V')}
 function setLang(l){LANG=l;lsSet('mv_lang',l);applyLang();if(M){M.lang=l;markDirty('meta');render()}else renderLock(LOCKMODE)}
 
@@ -1448,7 +1661,7 @@ function openQE(pre){Q=Object.assign({type:'expense',dir:'out',fee:'',grp:'',id:
  SH={save:()=>saveQE(false),input:qeInput,change:n=>{if(n==='pname'){captureQE();const el=$('#phint');if(el)el.innerHTML=pHint()}else if(['from','to','acc','type','bal'].includes(n)){captureQE();renderQE()}},del:()=>delTx(Q.id)};renderQE(true)}
 function captureQE(){if(!Q)return;Object.assign(Q,F());readItemsDOM();for(const k of Object.keys(Q))if(/^(in|iu|iq|ip|it|id|xn|xa|sn|sk|sm|sl|sd)_\d+$/.test(k))delete Q[k]}
 function renderQE(first){const T=[['expense',tr('مصروف','Expense')],['income',tr('دخل','Income')],['transfer',tr('تحويل','Transfer')],['lend',tr('سلفة','Advance')],['repay',tr('استرداد','Repayment')]];
- let h=Q.id?'':`<div class="seg">${T.map(([k,l])=>`<button class="${Q.type===k?'on':''}" data-act="qt" data-v="${k}">${l}</button>`).join('')}</div>`;
+ let h=(SRC&&!Q.id?`<button type="button" class="btn gh mic" data-act="voice">🎤 ${tr('سجّل بالصوت','Speak the entry')}</button>`:'')+(Q.id?'':`<div class="seg">${T.map(([k,l])=>`<button class="${Q.type===k?'on':''}" data-act="qt" data-v="${k}">${l}</button>`).join('')}</div>`);
  h+=`<label class="f amt"><span>${tr('المبلغ','Amount')}</span><input name="amt" inputmode="decimal" value="${esc(Q.amt)}" placeholder="0" autocomplete="off"></label>`;
  if(Q.type==='expense'||Q.type==='income'){const cs=M.cats.filter(c=>c.kind===Q.type);const c=cat(Q.cat);
   h+=`<div class="f"><span>${Q.type==='expense'?tr('اتدفع من','Paid from'):tr('دخل على','Received into')}</span>${pickerHTML('acc',Q.acc,{credit:Q.type==='expense'})}</div>
@@ -1712,6 +1925,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
   case'wo':openWO(v);break;case'renP':openRenameP(v);break;
   case'openAsset':openAsset(v);break;case'trade':openTrade(v);break;case'gold':openGold(v,null,el.dataset.m||'gold');break;case'prices':openPrices();break;
   case'rp':V.rp=v;render();break;case'rt':V.rt=v;render();break;
+  case'xlsx':openXlsx();break;case'xrp':xRead();XO.rp=v;openXlsx();break;case'voice':voiceStart();break;
   case'csv':{const[f,t]=range();dl('transactions-'+f.replace('0000-01-01','all')+'.csv',csvOf(C.tx.filter(x=>x.date>=f&&x.date<=t)));break}
   case'csvAll':dl('all-transactions-'+today()+'.csv',csvOf(C.tx));break;
   case'ck':V.ck=v;render();break;case'addCat':openCat();break;case'editCat':openCat(v);break;
